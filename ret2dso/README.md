@@ -4,7 +4,7 @@
 
 `ret2dlresolve` is commonly assumed to be obsolete on modern Linux systems due to **Full RELRO**, **eager binding**, and the elimination of writable GOT entries. This paper demonstrates that this assumption is **fundamentally incomplete**.
 
-We introduce **ret2dso**, a runtime exploitation technique that achieves **arbitrary code execution under Full RELRO**, **without PLT**, **without GOT**, and **without absolute address disclosure**, by corrupting **dynamic loader metadata of already-loaded DSOs**.
+We introduce **ret2dso**, a runtime exploitation technique that achieves **arbitrary code execution under Full RELRO**, **without touching the target's PLT or GOT**, and **without absolute address disclosure**, by corrupting **dynamic loader metadata of already-loaded DSOs**.
 
 Rather than explicitly forcing the dynamic linker to resolve attacker-controlled symbols, ret2dso abuses **legitimate runtime resolution paths** and the loader’s implicit trust in its own mutable metadata, resulting in **direct and deterministic control of RIP**.
 
@@ -21,7 +21,7 @@ We assume the attacker has:
     * possibly relative
 * **No memory read primitive**
 * **No absolute address disclosure**
-* ASLR, PIE, NX, **Full RELRO**, IBT, SHSTK enabled
+* ASLR, PIE, NX, **Full RELRO** enabled (the vulnerable binary is *not* CET-marked — see *Applicability and Limitations*)
 
 The origin of the primitive (heap overflow, stack corruption, type confusion, logic bug, etc.) is out of scope.
 
@@ -34,6 +34,36 @@ This threat model reflects modern post-mitigation exploitation scenarios where i
 * GCC 11.4.0
 * x86_64, Full RELRO, PIE, NX, ASLR enabled
 
+### Applicability and Limitations
+
+The trigger depends on **libc itself being built with lazy binding**. The technique
+redirects a runtime symbol resolution performed through libc's own PLT into
+`_dl_runtime_resolve`, which then consults the forged loader metadata. This is
+independent of the **target binary's** RELRO: the vulnerable binary here is Full
+RELRO (hence BIND_NOW), but `BIND_NOW` is a *per-object* property and says nothing
+about how `libc.so` was compiled.
+
+On distributions that ship **libc built with `BIND_NOW` (`-z now`)**, the relevant
+PLT slot is already resolved at load time, `_dl_runtime_resolve` is never invoked,
+and the forged metadata is never read — the technique no longer fires. On x86-64
+glibc this transition landed around **2.38–2.39** on mainstream distros (empirically:
+libc 2.37 still lazy, 2.41/2.43 built `BIND_NOW`). Verify any given libc with:
+
+```sh
+readelf -d libc.so.6 | grep -i now   # "FLAGS_1 … NOW" present  ⇒  BIND_NOW  ⇒  dead
+```
+
+**CET / IBT.** The demonstrated final transfer resolves to a `one_gadget`, which is
+not an `endbr64` target, so it assumes Indirect Branch Tracking is **not enforced**.
+That holds here because the vulnerable binary carries no CET marking in
+`.note.gnu.property`: the loader runs the process with IBT off when the main
+executable is unmarked, even though libc itself is CET-enabled. The primitive (a
+controlled resolved pointer) could in principle target a valid `endbr64` entry under
+enforced IBT, but the arbitrary-gadget transfer shown here would raise `#CP`.
+
+See the companion write-up **ret2namespace** for an `_IO_vtable_check` bypass that
+remains functional once libc is built `BIND_NOW`.
+
 ---
 
 ## 2. ret2dlresolve — The Underlying Invariant
@@ -45,12 +75,16 @@ The PLT itself is not fundamental.
 > **Invariant — Loader Resolution Invariant**
 > If the dynamic loader resolves a symbol using attacker-controlled metadata, arbitrary code execution follows.
 
-ret2dso preserves this invariant while eliminating all dependencies on:
+ret2dso preserves this invariant while removing any dependency on the **target binary's**:
 
 * PLT stubs
 * GOT entries
-* lazy binding
 * writable relocation records
+
+It does not need the target to use lazy binding — it works under the target's Full
+RELRO. It does, however, ride **libc's own lazy resolution path** (the trigger goes
+through a lazily-bound PLT slot inside libc), and therefore stops working once libc
+itself is built `BIND_NOW`. See *Applicability and Limitations*.
 
 ---
 
@@ -94,7 +128,8 @@ The loader implicitly trusts all metadata reachable via `link_map`. When the res
 
 ## 5. Runtime Resolution Surface
 
-Despite eager binding:
+Despite the **target binary's** eager binding (Full RELRO) — and provided the loaded
+libc is itself lazy-bound, see *Applicability and Limitations* above:
 
 * DSO enumeration remains active
 * Runtime symbol lookup paths persist

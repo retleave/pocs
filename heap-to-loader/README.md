@@ -253,7 +253,7 @@ From the libc anchor, writable loader mappings are reachable via relative offset
 * `DT_SYMTAB` pointers inside `struct link_map`
 * concrete `Elf64_Sym` entries of already-loaded DSOs
 
-This transition exploits **runtime loader resolution semantics**, described in detail in the companion work *ret2dso*.
+This transition exploits **runtime loader resolution semantics**, described in detail in the companion work *ret2dso*. Like ret2dso, this stage rides **libc's own lazy resolution path**, so it no longer fires once libc itself is built `BIND_NOW` (glibc ~2.38–2.39+ on mainstream distros; check with `readelf -d libc.so.6 | grep -i now`). The heap chain up to the libc-relative write primitive is unaffected.
 
 ---
 
