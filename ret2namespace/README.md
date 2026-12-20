@@ -1,4 +1,4 @@
-![ret2namespace](/uploads/preview-ret2namespace.png)
+![ret2namespace](https://lowlevel.re/uploads/preview-ret2namespace.png)
 
 ## Abstract
 

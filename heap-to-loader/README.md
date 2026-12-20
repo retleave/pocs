@@ -27,8 +27,7 @@ The attacker has:
 * A **heap-based out-of-bounds write**
 
     * byte-granular
-    * forward-only
-    * relative to a valid allocation
+    * relative to a valid allocation, at a **signed** offset (reaches both directions)
 * A **signed index confusion** allowing unintended `free()` targets
 * **No arbitrary memory read**
 * **No absolute address disclosure**
@@ -116,7 +115,7 @@ Each step preserves allocator and loader *structural validity* while progressive
 
 ## 4. Vulnerable Program
 
-The following program intentionally models two weak but realistic bugs: a forward-only byte-wise heap overflow and a signed index confusion during `free()`.
+The following program intentionally models two weak but realistic bugs: a byte-wise relative heap write at an attacker-controlled **signed** offset (the `off` in `edit()` is an unbounded `int`, so it reaches both forward and backward) and a signed index confusion during `free()`.
 
 ```c
 #include <stdio.h>
@@ -193,15 +192,15 @@ int main(void) {
 
 ---
 
-## 5. Primitive #1 — Byte-wise Forward Heap Write
+## 5. Primitive #1 — Byte-wise Relative Heap Write
 
-The `edit()` function permits a single-byte write at an attacker-controlled positive offset from a valid heap allocation.
+The `edit()` function permits a single-byte write at an attacker-controlled **signed** offset from a valid heap allocation.
 
 Properties:
 
 * byte-level precision
 * relative addressing
-* forward-only reach
+* signed offset — reaches both forward and backward (the exploit uses both: forward to reach loader metadata, backward to reach the `stdin` `FILE` that sits *before* the libc anchor)
 * no direct control-flow overwrite
 
 In isolation, this primitive is insufficient to hijack execution. Its power emerges only through **systematic invariant violation**.
@@ -210,7 +209,7 @@ In isolation, this primitive is insufficient to hijack execution. Its power emer
 
 ## 6. Forging Heap Chunk Sizes
 
-Eight chunks of size `0x30` are allocated contiguously. Using the forward OOB primitive, adjacent chunk size fields are modified.
+Eight chunks of size `0x30` are allocated contiguously. Using the relative OOB primitive, adjacent chunk size fields are modified.
 
 Encoding a size value of `0x291` yields:
 
@@ -260,7 +259,7 @@ With tcache saturated (7 entries in tcache\[0x290\]), the `free()` of `heapbase`
 
 ## 10. Deriving a libc-Relative Write Primitive
 
-Subsequent allocations return memory backed by libc arena structures. Combined with the original byte-wise OOB write, this yields a **precise, byte-granular, forward relative write primitive anchored in libc memory**.
+Subsequent allocations return memory backed by libc arena structures. Combined with the original byte-wise OOB write, this yields a **precise, byte-granular, signed relative write primitive anchored in libc memory**.
 
 ![libc-in-heap](https://lowlevel.re/uploads/1769764735179.png)
 
