@@ -1,5 +1,5 @@
-# Épinglé au digest de jammy-20231211.1 = glibc 2.35-0ubuntu3.5 (11 déc. 2023).
-# Le tag flottant ubuntu:22.04 a dérivé en 3.19 et casse les offsets du solve.
+# Pinned to the digest of jammy-20231211.1 = glibc 2.35-0ubuntu3.5 (11 Dec 2023).
+# The floating ubuntu:22.04 tag has drifted to 3.19 and breaks the solver's offsets.
 FROM ubuntu:22.04@sha256:bbf3d1baa208b7649d1d0264ef7d522e1dc0deeeaaf6085bf8e4618867f03494 as build
 
 RUN apt-get update && apt-get install -y \

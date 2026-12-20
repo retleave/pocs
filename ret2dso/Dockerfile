@@ -1,6 +1,6 @@
-# Épinglé au digest de jammy-20231211.1 = glibc 2.35-0ubuntu3.5 (11 déc. 2023),
-# la version que visent les offsets de l'exploit. NE PAS repasser sur le tag
-# flottant ubuntu:22.04 : il a dérivé en 3.19 (2 déc. 2026) et casse les offsets.
+# Pinned to the digest of jammy-20231211.1 = glibc 2.35-0ubuntu3.5 (11 Dec 2023),
+# the version the exploit offsets target. Do NOT move back to the floating
+# ubuntu:22.04 tag: it has drifted to 3.19 (2 Dec 2026) and breaks the offsets.
 FROM ubuntu:22.04@sha256:bbf3d1baa208b7649d1d0264ef7d522e1dc0deeeaaf6085bf8e4618867f03494 AS app
 FROM pwn.red/jail
 

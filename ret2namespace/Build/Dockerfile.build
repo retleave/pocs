@@ -1,3 +1,5 @@
+# Base tag = toolchain only; the target libc/ld (2.43) are COPY'd in below and the
+# binary is linked against them, so the base image's glibc is irrelevant (unpinned).
 FROM ubuntu:25.04 as build
 
 RUN apt-get update && apt-get install -y \

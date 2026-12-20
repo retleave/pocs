@@ -1,3 +1,6 @@
+# Unlike the 2.35 PoCs, the base tag here is only the chroot rootfs: the target
+# glibc/ld (2.43) ship in dist/ and are what the binary actually loads (rpath ./),
+# so the base image's own glibc is irrelevant and intentionally left unpinned.
 FROM ubuntu:25.04 AS app
 FROM pwn.red/jail
 

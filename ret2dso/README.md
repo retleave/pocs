@@ -103,11 +103,15 @@ readelf -d libc.so.6 | grep -i now   # "FLAGS_1 … NOW" present  ⇒  BIND_NOW 
 
 **CET / IBT.** The demonstrated final transfer resolves to a `one_gadget`, which is
 not an `endbr64` target, so it assumes Indirect Branch Tracking is **not enforced**.
-That holds here because the vulnerable binary carries no CET marking in
-`.note.gnu.property`: the loader runs the process with IBT off when the main
-executable is unmarked, even though libc itself is CET-enabled. The primitive (a
-controlled resolved pointer) could in principle target a valid `endbr64` entry under
-enforced IBT, but the arbitrary-gadget transfer shown here would raise `#CP`.
+Note this is a property of the **runtime**, not of the binary: the vulnerable
+executable here is in fact CET-marked (`readelf -n ./ret2dso` shows
+`x86 feature: IBT, SHSTK` in `.note.gnu.property`), as is libc. User-mode IBT is
+only actually enforced when the CPU, the kernel (`CONFIG_X86_USER_SHADOW_STACK` /
+user-IBT support) and glibc all enable it at process start; on the deployment used
+here that enforcement is not active, so the arbitrary-gadget transfer runs without
+raising `#CP`. Under a runtime where user IBT *is* enforced, this transfer would
+fault; the primitive (a controlled resolved pointer) could still in principle be
+aimed at a valid `endbr64` entry.
 
 See the companion write-up **ret2namespace** for an `_IO_vtable_check` bypass that
 remains functional once libc is built `BIND_NOW`.
