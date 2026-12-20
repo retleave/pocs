@@ -5,7 +5,7 @@ IMAGE_NAME="ret2namespace_build"
 CONTAINER_NAME="ret2namespace_temp"
 BINARY_NAME="ret2namespace"
 DIST_DIR="../dist"
-LIBC243_DIR="/tmp/libc6_243/usr/lib/x86_64-linux-gnu"
+LIBC243_DIR="src"
 
 echo "[+] Building Docker build image..."
 docker build -t "$IMAGE_NAME" -f Dockerfile.build .
