@@ -1,0 +1,18 @@
+# Épinglé au digest de jammy-20231211.1 = glibc 2.35-0ubuntu3.5 (11 déc. 2023).
+# Le tag flottant ubuntu:22.04 dérive et casse les offsets du solve.
+FROM ubuntu:22.04@sha256:bbf3d1baa208b7649d1d0264ef7d522e1dc0deeeaaf6085bf8e4618867f03494 as build
+
+RUN apt-get update && apt-get install -y \
+    gcc libc6-dev make \
+    && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /build
+
+COPY src/heap-to-loader.c .
+
+RUN gcc heap-to-loader.c -o heap-to-loader \
+    -fstack-protector \
+    -Wl,-z,relro \
+    -Wl,-rpath,./ \
+    -Wl,-dynamic-linker,./ld-linux-x86-64.so.2 \
+    -g -s
