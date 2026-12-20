@@ -7,9 +7,16 @@ The vtable validator sees l_ns != 0 and accepts the forged vtable.
 
 Target: glibc 2.43 x86_64, Full RELRO + BIND_NOW + PIE + NX
 
+The hardcoded offsets below (LD_DRIFT, LM_FROM_STDIN, LM_LNS) were measured
+inside the deployed jail (nsjail fixes inter-library ASLR spacing there —
+see README "Deriving the Offsets"). `python3 solve.py` with no argument runs
+against a local `./vuln` and will very likely SIGSEGV: these constants do
+not hold outside that jail. Re-derive them for your own machine with
+Build/src/probe.c before trusting the local mode.
+
 Usage:
-  python3 solve.py                    # local ./vuln
-  python3 solve.py host:port          # remote
+  python3 solve.py                    # local ./vuln (offsets not valid here, see above)
+  python3 solve.py host:port          # remote, against the deployed jail
 """
 from pwn import *
 import time
