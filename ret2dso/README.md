@@ -21,7 +21,7 @@ We assume the attacker has:
     * possibly relative
 * **No memory read primitive**
 * **No absolute address disclosure**
-* ASLR, PIE, NX, **Full RELRO** enabled (the vulnerable binary is *not* CET-marked — see *Applicability and Limitations*)
+* ASLR, PIE, NX, **Full RELRO** enabled (the binary *is* CET-marked, but user-mode IBT enforcement is not active in this deployment — see *Applicability and Limitations*)
 
 The origin of the primitive (heap overflow, stack corruption, type confusion, logic bug, etc.) is out of scope.
 

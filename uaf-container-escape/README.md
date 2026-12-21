@@ -45,10 +45,6 @@ The exploit does **not** rely on kernel symbol disclosure, `/proc` or debug inte
 * nsjail container sandbox
 * GCC 12.2.0
 
-User shell sandboxed with nsjail:
-
-![user-shell](https://lowlevel.re/uploads/1770581367196.png)
-
 Kernel-specific offsets are used for concreteness in this proof-of-concept, but the
 exploitation strategy itself relies on allocator and IPC invariants rather than
 version-specific quirks.
@@ -639,11 +635,12 @@ static void win(void) {
 
 The exploit was evaluated qualitatively across multiple runs on the same kernel configuration.
 
-![shell-host](https://lowlevel.re/uploads/1770581371488.png)
+We have successfully escaped the container and are root in the host space.
 
-We have successfully escaped the container and are root in the host space:
-
-![escaped](https://lowlevel.re/uploads/1770581375671.png)
+<!-- TODO: re-capture and re-upload the user-shell / shell-host / escaped
+     screenshots that used to live at lowlevel.re/uploads/1770581367196,
+     1770581371488 and 1770581375671 — they weren't carried over the VPS
+     migration and are lost. -->
 
 ### 14.1 Stability
 
